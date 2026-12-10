@@ -1,38 +1,32 @@
-import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
-
-const apiKey = process.env.GEMINI_API_KEY!;
-
-export const getGeminiPro = () => {
-  const ai = new GoogleGenAI({ apiKey });
-  return ai;
-};
-
 export const findHelpWithMaps = async (location: string) => {
-  const ai = getGeminiPro();
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: `Find mental health support services, psychologists, or MHPSS centers near ${location} in Ukraine. Provide a list of reachable places with their names and descriptions.`,
-    config: {
-      tools: [{ googleMaps: {} }],
-    },
+  const response = await fetch("/api/gemini/find-help", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ location }),
   });
 
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload?.error || `Request failed with status ${response.status}`);
+  }
+
   return {
-    text: response.text,
-    grounding: response.candidates?.[0]?.groundingMetadata?.groundingChunks,
+    text: payload.text as string | undefined,
+    grounding: payload.grounding,
   };
 };
 
-export const analyzeDashboardData = async (data: any, lang: 'en' | 'uk') => {
-  const ai = getGeminiPro();
-  const response = await ai.models.generateContent({
-    model: "gemini-3.1-pro-preview",
-    contents: `Analyze the following MHPSS data for Ukraine and provide strategic insights for donors. Language: ${lang}. Data: ${JSON.stringify(data)}`,
-    config: {
-      thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
-      systemInstruction: "You are a senior humanitarian strategist specializing in MHPSS in conflict zones. Provide deep, actionable insights based on the data provided.",
-    },
+export const analyzeDashboardData = async (data: unknown, lang: "en" | "uk") => {
+  const response = await fetch("/api/gemini/analyze-dashboard", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ data, lang }),
   });
 
-  return response.text;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload?.error || `Request failed with status ${response.status}`);
+  }
+
+  return payload.text as string | undefined;
 };
